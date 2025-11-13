@@ -1,0 +1,179 @@
+{%extends "layout.htm" %}
+{% block head %}
+  <style>
+    .card-height { min-height: 120px; }
+    .card-height2 { height: 230px; }
+    .card .plotly-graph-div {
+        height: 400px !important;
+        }   
+    /* Force folium map to fit inside its container */
+    .folium-map {
+        height: 100% !important;
+        width: 100% !important;
+    }
+
+    /* Ensure container does not overflow */
+    .card .folium-map,
+    .card iframe {
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+    .legend-color {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+    }
+
+  </style>
+{% endblock %}
+
+
+
+{% block content %}
+  <!-- Main content -->
+  <div class="container-fluid p-4">
+    <h2 class="mb-4 d-inline-flex align-items-center gap-2">
+      <a href="#" class="d-inline-flex align-items-center text-decoration-none">
+        <img src="../static/svg/data.svg" alt="Logo" style="width:40px; height:40px;">
+      </a>
+      <span>Maritime Incident 2024 </span>
+    </h2>
+    <div class="row g-4 mb-4">
+      <div class="col-md-6">
+        <div class="card card-height2 text-center shadow-sm p-3">
+            <h6 class="text-muted mb-3">Casualty Severity Legend</h6>
+            <ul class="list-unstyled mb-0">
+            {% for label, color in data_dict['color_map'].items() %}
+            <li class="d-flex align-items-center mb-2">
+                <span class="legend-color" style="background-color: {{ color | safe }};"></span>
+                <span class="ms-2">{{ label }}</span>
+            </li>
+            {% endfor %}
+            </ul>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card  card-height2 text-center shadow-sm p-3">
+                <!--Time Slider-->
+            <form action="{{ url_for('dashboard') }}" class="mb-4" method="POST">
+                <h6 class="text-muted mb-3 text-center">Select Time Range (2024)</h6>
+
+                <div class="d-flex justify-content-between">
+                    <span id="startLabel">Jan</span>
+                    <span id="endLabel">Dec</span>
+                </div>
+
+                <input type="range" name="startMonth" class="form-range" min="1" max="12" value="{{start_month}}" id="startMonth">
+                <input type="range" name="endMonth" class="form-range" min="1" max="12" value="{{end_month}}" id="endMonth">
+
+                <p class="text-center mt-2 mb-0 fw-semibold">
+                    Selected range: <span id="selectedRange">{{start_month}} - {{end_month}}</span>
+                </p>
+                        <button type="submit" class="btn btn-primary mt-2">Submit</button>
+
+            </form>
+        </div>
+      </div>
+    </div>    
+
+<script>
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", 
+                      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const start = document.getElementById("startMonth");
+  const end = document.getElementById("endMonth");
+  const display = document.getElementById("selectedRange");
+
+  function updateRange() {
+    // Read current slider values
+    let startVal = parseInt(start.value);
+    let endVal = parseInt(end.value);
+    // Update the display
+    display.textContent = `${monthNames[startVal - 1]} - ${monthNames[endVal - 1]}`;
+
+  }
+  // Initialize display on page load
+  updateRange();
+  start.addEventListener("input", updateRange);
+  end.addEventListener("input", updateRange);
+</script>
+
+    <!-- Cards -->
+    <div class="row g-4 mb-4">
+      <div class="col-md-4">
+        <div class="card card-height text-center shadow-sm p-3">
+          <h6 class="text-muted">Total Incidents</h6>
+          <h4 id="total-incidents">{{data_dict['total_incidents']}}</h4>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card  card-height text-center shadow-sm p-3">
+          <h6 class="text-muted">Ships Involved</h6>
+          <h4 id="ships-involved">{{data_dict['ships_involved']}}</h4>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card card-height text-center shadow-sm p-3">
+          <h6 class="text-muted">Flag Administrations</h6>
+          <h4 id="fatalities">{{data_dict['flag_administration']}}</h4>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-4 mb-4">
+      <div class="col-md-6">
+        <div class="card shadow-sm p-3">
+          <h6 class="text-muted">Number of Maritime Incidents per Month</h6>
+          {{data_dict['incident_month_chart'] | safe}}
+        </div>
+      </div>
+              <!-- Map -->
+        <div class="col-md-6">
+        <div class="card shadow-sm p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="text-muted mb-0">Incident Map</h6>
+            <a href="{{ url_for('map') }}" class="btn btn-sm btn-primary">
+                Open Full Map
+            </a>
+            </div>
+            <div  style="height: 390px; overflow: hidden;">{{ map_html|safe }}</div>
+        </div>
+        </div>
+    </div>
+    <div class="row g-4 mb-4">
+      <div class="col-md-6">
+        <div class="card shadow-sm p-3">
+          <h6 class="text-muted">Casualty Severity by Event</h6> 
+          {{data_dict['casualty_severity_by_event_chart'] | safe}}
+        </div>
+      </div>
+      <div class="col-md-6">
+            <div class="card shadow-sm p-3">
+            <h6 class="text-muted">Casualty Severity</h6>
+            {{data_dict['casualty_severity_chart'] | safe}}
+            </div>
+        </div>
+    </div>
+  </div>
+  <!--Footer-->
+  <footer class="bg-light text-muted py-3 mt-5 border-top">
+    <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center text-center text-sm-start">
+      <div>
+        <small>Data Source: <a href="https://gisis.imo.org/public/default.aspx" class="text-decoration-none">IMO - Marine Casualties and Incidents</a></small>
+      </div>
+
+      <div class="my-2 my-sm-0">
+        <small>© 2025 Maritime Incident Dashboard</small>
+      </div>
+
+      <div>
+        <small>Contact: <a href="wahibaadidi1@gmail.com" class="text-decoration-none">wahibaadidi1@gmail.com</a> | 
+        <a href="https://yourportfolio.com" target="_blank" class="text-decoration-none">Portfolio</a></small>
+      </div>
+    </div>
+  </footer>
+
+{% endblock %}
+
